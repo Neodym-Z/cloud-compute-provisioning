@@ -1,3 +1,7 @@
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileReader;
 import java.util.Scanner;
 
 public class CloudProvisioningApp {
@@ -46,7 +50,31 @@ public class CloudProvisioningApp {
 
     // TODO: read each line, split(";"), create a PhysicalServer, addLast() to the right rack (3.0)
     static void loadServers(String fileName) {
-        System.out.println("loadServers: not written yet");
+        try {
+            Scanner file = new Scanner(new File(fileName));
+            while (file.hasNextLine()){
+                String[] data = file.nextLine().split(";");
+                String serverId= data[0];
+                String cpuBrand = data[1];
+                int totalCpu = Integer.parseInt(data[2]);
+                double totalRam = Double.parseDouble(data[3]);
+                int totalSsd = Integer.parseInt(data[4]);
+
+            PhysicalServer p = new PhysicalServer(serverId, cpuBrand, totalCpu, totalRam, totalSsd);
+            if (cpuBrand.equals("AMD")){
+                amdRack.addLast(p);
+            } else if (cpuBrand.equals("Intel")){
+                intelRack.addLast(p);
+            } else if (cpuBrand.equals("Ampere")){
+                ampereRack.addLast(p);
+            }
+        }
+            file.close();
+
+        } catch (FileNotFoundException e) {
+            System.out.println("File not found!");
+        }
+
     }
 
     // TODO: build a ComputeInstance and pendingQueue.enqueue() it (4.1)

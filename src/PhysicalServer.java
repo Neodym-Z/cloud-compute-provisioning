@@ -36,39 +36,46 @@ public class PhysicalServer {
     public int getAvailableSsd() { return availableSsd; }
 
     // Processors
-    // TODO: true if there is enough free CPU, RAM and SSD
+    // true if there is enough free CPU, RAM and SSD
     public boolean canAllocate(int cpu, double ram, int ssd) {
-        throw new UnsupportedOperationException("canAllocate not written yet");
+        return (cpu <= availableCpu && ram <= availableRam && ssd <= availableSsd);
     }
 
-    // TODO: subtract from the available resources
+    // subtract from the available resources
     public void allocate(int cpu, double ram, int ssd) {
-        throw new UnsupportedOperationException("allocate not written yet");
+        availableCpu -= cpu;
+        availableRam -= ram;
+        availableSsd -= ssd;
     }
 
     // TODO: add back to the available resources
     public void release(int cpu, double ram, int ssd) {
-        throw new UnsupportedOperationException("release not written yet");
+        availableCpu += cpu;
+        availableRam += ram;
+        availableSsd += ssd;
     }
 
     // TODO: true if nothing on this server is in use
     public boolean isEmpty() {
-        throw new UnsupportedOperationException("isEmpty not written yet");
+        return (availableCpu == totalCpu);
     }
 
     // TODO: % of CPU in use
     public double calculateCpuAllocation() {
-        throw new UnsupportedOperationException("calculateCpuAllocation not written yet");
+       double inUse = totalCpu - availableCpu;
+       return (100.0 * inUse/totalCpu);
     }
 
     // TODO: % of RAM in use
     public double calculateRamAllocation() {
-        throw new UnsupportedOperationException("calculateRamAllocation not written yet");
+        double inUse = totalRam - availableRam;
+        return (100.0 * inUse/totalRam);
     }
 
     // TODO: % of SSD in use
     public double calculateSsdAllocation() {
-        throw new UnsupportedOperationException("calculateSsdAllocation not written yet");
+        double inUse = totalSsd - availableSsd;
+        return (100.0 * inUse/totalSsd);
     }
 
     public String toString() {
