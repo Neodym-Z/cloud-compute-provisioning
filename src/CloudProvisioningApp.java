@@ -1,7 +1,5 @@
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.io.FileReader;
 import java.util.Scanner;
 
 public class CloudProvisioningApp {
@@ -11,6 +9,7 @@ public class CloudProvisioningApp {
     static LinkedList<ComputeInstance> activeList = new LinkedList<>();
     static Queue<ComputeInstance> pendingQueue = new Queue<>();
     static Scanner in = new Scanner(System.in);
+    static int nextRequestNo = 1;
 
     public static void main(String[] args) {
         loadServers("servers.txt");
@@ -48,7 +47,7 @@ public class CloudProvisioningApp {
         }
     }
 
-    // TODO: read each line, split(";"), create a PhysicalServer, addLast() to the right rack (3.0)
+    // read each line, split(";"), create a PhysicalServer, addLast() to the right rack (3.0)
     static void loadServers(String fileName) {
         try {
             Scanner file = new Scanner(new File(fileName));
@@ -77,14 +76,60 @@ public class CloudProvisioningApp {
 
     }
 
-    // TODO: build a ComputeInstance and pendingQueue.enqueue() it (4.1)
+    // build a ComputeInstance and pendingQueue.enqueue() it (4.1)
     static void submitRequest() {
-        System.out.println("submitRequest: not written yet");
+        String requestId = "REQ-" + nextRequestNo;
+        nextRequestNo++;
+        
+        System.out.print("Type (1 = VM, 2 = Bare Metal): ");
+        boolean isBareMetal = in.nextLine().equals("2");
+        System.out.print("CPU brand (AMD/Intel/Ampere): ");
+        String cpuBrand = in.nextLine();
+        System.out.print("OS (Ubuntu/Debian/Windows): ");
+        String osType = in.nextLine();
+        System.out.print("CPU Cores: ");
+        int cpuCores = Integer.parseInt(in.nextLine());
+        System.out.print("RAM: ");
+        double ramGB = Double.parseDouble(in.nextLine());
+        System.out.print("SSD: ");
+        int ssdGB = Integer.parseInt(in.nextLine());
+
+        ComputeInstance rq = new ComputeInstance(requestId, cpuBrand, osType, cpuCores, ramGB, ssdGB, isBareMetal, "");
+        pendingQueue.enqueue(rq);
+        System.out.println("Request " + requestId + " submitted.");
     }
 
-    // TODO: pendingQueue.getFront(), find a server, allocate(), dequeue(), activeList.addLast() (4.1)
+    // pendingQueue.getFront(), find a server, allocate(), dequeue(), activeList.addLast() (4.1)
     static void processNextRequest() {
-        System.out.println("processNextRequest: not written yet");
+        // get the request, check if null
+        ComputeInstance rq = pendingQueue.getFront();
+        if (pendingQueue.getFront() == null){
+            System.out.println("No pending requests.");
+            return;
+        }
+        // find desired cpu for rack
+        LinkedList<PhysicalServer> rack = amdRack;
+        if (rq.getCpuBrand().equals("Intel")){
+            rack = intelRack;
+        } else if (rq.getCpuBrand().equals("Ampere")){
+            rack = ampereRack;
+        }
+        PhysicalServer server = rack.getFirst();
+        while (server != null && !server.canAllocate(rq.getCpuCores(), rq.getRamGB(), rq.getSsdGB())){
+            server = rack.getNext();
+        }
+        if (server == null){
+            System.out.println("No Available Servers...");
+            return;
+        } else{
+            server.allocate(rq.getCpuCores(), rq.getRamGB(),rq.getSsdGB());
+            rq.setAssignedServerId(server.getServerId());
+            pendingQueue.dequeue();
+            activeList.addLast(rq);
+            System.out.println(rq.getRequestId() + " is now running on " + server.getServerId());
+        }
+
+    
     }
 
     // TODO: by requestId, cpuBrand, osType or VM / Bare Metal (4.2)

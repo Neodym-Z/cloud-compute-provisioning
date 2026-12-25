@@ -48,31 +48,31 @@ public class PhysicalServer {
         availableSsd -= ssd;
     }
 
-    // TODO: add back to the available resources
+    //add back to the available resources
     public void release(int cpu, double ram, int ssd) {
         availableCpu += cpu;
         availableRam += ram;
         availableSsd += ssd;
     }
 
-    // TODO: true if nothing on this server is in use
+    // true if nothing on this server is in use
     public boolean isEmpty() {
         return (availableCpu == totalCpu);
     }
 
-    // TODO: % of CPU in use
+    // % of CPU in use
     public double calculateCpuAllocation() {
        double inUse = totalCpu - availableCpu;
        return (100.0 * inUse/totalCpu);
     }
 
-    // TODO: % of RAM in use
+    // % of RAM in use
     public double calculateRamAllocation() {
         double inUse = totalRam - availableRam;
         return (100.0 * inUse/totalRam);
     }
 
-    // TODO: % of SSD in use
+    // % of SSD in use
     public double calculateSsdAllocation() {
         double inUse = totalSsd - availableSsd;
         return (100.0 * inUse/totalSsd);

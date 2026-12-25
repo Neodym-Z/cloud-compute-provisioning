@@ -7,6 +7,9 @@ public class ComputeInstance {
     private int ssdGB;
     private boolean isBareMetal;
     private String assignedServerId;
+    private static final double CPU_RATE = 20.0;   // RM per core
+    private static final double RAM_RATE = 10.0;   // RM per GB
+    private static final double SSD_RATE = 0.20;   // RM per GB
 
     // Default constructor
     public ComputeInstance() {
@@ -46,9 +49,21 @@ public class ComputeInstance {
     public void setAssignedServerId(String assignedServerId) { this.assignedServerId = assignedServerId; }
 
     // Processors
-    // TODO: monthly fee from cores, RAM, SSD, CPU brand and VM / Bare Metal (decide the rates first)
+    // monthly fee from cores, RAM, SSD, CPU brand and VM / Bare Metal (decide the rates first)
     public double calculateMonthlyCost() {
-        throw new UnsupportedOperationException("calculateMonthlyCost not written yet");
+        double fee = 0.00;
+        fee += cpuCores * CPU_RATE;
+        fee += ramGB * RAM_RATE;
+        fee += ssdGB * SSD_RATE;
+        if (cpuBrand.equals("Intel")){
+            fee *= 1.1;
+        }else if (cpuBrand.equals("Ampere")){
+            fee *= 0.8;
+        }
+        if (isBareMetal){
+            fee *= 1.2;
+        }
+        return fee;
     }
 
     public String toString() {
