@@ -85,6 +85,16 @@ public class CloudProvisioningApp {
         boolean isBareMetal = in.nextLine().equals("2");
         System.out.print("CPU brand (AMD/Intel/Ampere): ");
         String cpuBrand = in.nextLine();
+        if (cpuBrand.equalsIgnoreCase("AMD")){
+            cpuBrand = "AMD";
+        } else if (cpuBrand.equalsIgnoreCase("Intel")){
+            cpuBrand = "Intel";
+        } else if (cpuBrand.equalsIgnoreCase("Ampere")){
+            cpuBrand = "Ampere";
+        } else{
+            System.out.println("Unknown CPU brand.");
+            return;
+        }
         System.out.print("OS (Ubuntu/Debian/Windows): ");
         String osType = in.nextLine();
         System.out.print("CPU Cores: ");
@@ -93,6 +103,10 @@ public class CloudProvisioningApp {
         double ramGB = Double.parseDouble(in.nextLine());
         System.out.print("SSD: ");
         int ssdGB = Integer.parseInt(in.nextLine());
+        if (cpuCores < 1 || ramGB <= 0 || ssdGB < 1){
+            System.out.println("CPU, RAM and SSD must be more than 0.");
+            return;
+        }
 
         ComputeInstance rq = new ComputeInstance(requestId, cpuBrand, osType, cpuCores, ramGB, ssdGB, isBareMetal, "");
         pendingQueue.enqueue(rq);
@@ -114,19 +128,38 @@ public class CloudProvisioningApp {
         } else if (rq.getCpuBrand().equals("Ampere")){
             rack = ampereRack;
         }
+        // round 1: servers already in use, fewest free cores
+        PhysicalServer best = null;
         PhysicalServer server = rack.getFirst();
-        while (server != null && !server.canAllocate(rq.getCpuCores(), rq.getRamGB(), rq.getSsdGB())){
+        while (server != null){
+            if (!server.isEmpty() && server.canAllocate(rq.getCpuCores(), rq.getRamGB(), rq.getSsdGB())){
+                if (best == null || server.getAvailableCpu() < best.getAvailableCpu()){
+                    best = server;
+                }
+            }
             server = rack.getNext();
         }
-        if (server == null){
+        if (best == null){
+            server = rack.getFirst();
+            while (server != null){
+                if (server.isEmpty() && server.canAllocate(rq.getCpuCores(), rq.getRamGB(), rq.getSsdGB())){
+                    if (best == null || server.getAvailableCpu() < best.getAvailableCpu()){
+                        best = server;
+                    }
+                }
+                server = rack.getNext();
+            }
+        }
+
+        if (best == null){
             System.out.println("No Available Servers...");
             return;
         } else{
-            server.allocate(rq.getCpuCores(), rq.getRamGB(),rq.getSsdGB());
-            rq.setAssignedServerId(server.getServerId());
+            best.allocate(rq.getCpuCores(), rq.getRamGB(),rq.getSsdGB());
+            rq.setAssignedServerId(best.getServerId());
             pendingQueue.dequeue();
             activeList.addLast(rq);
-            System.out.println(rq.getRequestId() + " is now running on " + server.getServerId());
+            System.out.println(rq.getRequestId() + " is now running on " + best.getServerId());
         }
 
     
@@ -154,7 +187,31 @@ public class CloudProvisioningApp {
 
     // TODO: add to the matching rack (4.1)
     static void addServer() {
-        System.out.println("addServer: not written yet");
+        System.out.print("Server ID: ");
+        String serverId = in.nextLine();
+        System.out.print("CPU brand (AMD/Intel/Ampere): ");
+        String cpuBrand = in.nextLine();
+        System.out.print("CPU Cores: ");
+        int totalCpu = Integer.parseInt(in.nextLine());
+        System.out.print("Ram in GB: ");
+        double totalRam = Double.parseDouble(in.nextLine());      
+        System.out.print("SSD in GB: ");
+        int totalSsd = Integer.parseInt(in.nextLine());
+
+        PhysicalServer p = new PhysicalServer(serverId, cpuBrand, totalCpu, totalRam, totalSsd);
+
+        if (p.getCpuBrand().equalsIgnoreCase("Intel")){
+            intelRack.addLast(p);
+        } else if(p.getCpuBrand().equalsIgnoreCase("AMD")){
+            amdRack.addLast(p);
+        } else if(p.getCpuBrand().equalsIgnoreCase("Ampere")){
+            ampereRack.addLast(p);
+        } else{
+            System.out.println("Unknown CPU Brand");
+            return;
+        }
+        System.out.println("Server " + serverId + " added successfully.");
+
     }
 
     // TODO: only if empty and not picked by a pending Bare Metal request (4.4)
