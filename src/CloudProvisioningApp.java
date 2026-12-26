@@ -97,18 +97,63 @@ public class CloudProvisioningApp {
         }
         System.out.print("OS (Ubuntu/Debian/Windows): ");
         String osType = in.nextLine();
-        System.out.print("CPU Cores: ");
-        int cpuCores = Integer.parseInt(in.nextLine());
-        System.out.print("RAM: ");
-        double ramGB = Double.parseDouble(in.nextLine());
-        System.out.print("SSD: ");
-        int ssdGB = Integer.parseInt(in.nextLine());
-        if (cpuCores < 1 || ramGB <= 0 || ssdGB < 1){
-            System.out.println("CPU, RAM and SSD must be more than 0.");
-            return;
+        int cpuCores = 0;
+        double ramGB = 0;
+        int ssdGB = 0;
+        String serverId = "";
+        if (isBareMetal){
+            LinkedList<PhysicalServer> rack = amdRack;
+            if (cpuBrand.equalsIgnoreCase("Intel")){
+                rack = intelRack;
+            }
+            else if (cpuBrand.equalsIgnoreCase("Ampere")){
+                rack = ampereRack;
+            }
+            System.out.println("Free Servers: ");
+            PhysicalServer server = rack.getFirst();
+            while (server != null){
+                if (server.isEmpty()){
+                    System.out.println(server + "\n");
+                }
+                server = rack.getNext();
+            }
+
+            System.out.println("Enter a ServerID: ");
+            serverId = in.nextLine();
+
+            PhysicalServer chosen = null;
+            server = rack.getFirst();
+            while (server != null){
+                if (server.getServerId().equals(serverId) && server.isEmpty()){
+                    chosen = server;
+                }
+                server = rack.getNext();
+            }
+            if (chosen == null){
+                System.out.println("Server Not Found...");
+                return;
+            } else {
+                cpuCores = chosen.getAvailableCpu();
+                ramGB = chosen.getAvailableRam();
+                ssdGB = chosen.getAvailableSsd();
+                serverId = chosen.getServerId();
+            }
+
+        } else {
+                System.out.print("CPU Cores: ");
+                cpuCores = Integer.parseInt(in.nextLine());
+                System.out.print("RAM: ");
+                ramGB = Double.parseDouble(in.nextLine());
+                System.out.print("SSD: ");
+                ssdGB = Integer.parseInt(in.nextLine());
+                if (cpuCores < 1 || ramGB <= 0 || ssdGB < 1){
+                    System.out.println("CPU, RAM and SSD must be more than 0.");
+                    return;
+                }
         }
 
-        ComputeInstance rq = new ComputeInstance(requestId, cpuBrand, osType, cpuCores, ramGB, ssdGB, isBareMetal, "");
+
+        ComputeInstance rq = new ComputeInstance(requestId, cpuBrand, osType, cpuCores, ramGB, ssdGB, isBareMetal, serverId);
         pendingQueue.enqueue(rq);
         System.out.println("Request " + requestId + " submitted.");
     }
@@ -131,10 +176,18 @@ public class CloudProvisioningApp {
         // round 1: servers already in use, fewest free cores
         PhysicalServer best = null;
         PhysicalServer server = rack.getFirst();
-        while (server != null){
-            if (!server.isEmpty() && server.canAllocate(rq.getCpuCores(), rq.getRamGB(), rq.getSsdGB())){
-                if (best == null || server.getAvailableCpu() < best.getAvailableCpu()){
+        if (rq.isBareMetal()){
+            while (server != null){
+                if (server.getServerId().equals(rq.getAssignedServerId()) && server.isEmpty()){
                     best = server;
+                }
+                server = rack.getNext();
+            }
+        } else {
+                while (server != null){
+                if (!server.isEmpty() && server.canAllocate(rq.getCpuCores(), rq.getRamGB(), rq.getSsdGB())){
+                    if (best == null || server.getAvailableCpu() < best.getAvailableCpu()){
+                        best = server;
                 }
             }
             server = rack.getNext();
@@ -150,6 +203,8 @@ public class CloudProvisioningApp {
                 server = rack.getNext();
             }
         }
+        }
+
 
         if (best == null){
             System.out.println("No Available Servers...");
