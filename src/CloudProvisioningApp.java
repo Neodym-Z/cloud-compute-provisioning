@@ -220,12 +220,12 @@ public class CloudProvisioningApp {
     
     }
 
-    // TODO: by requestId, cpuBrand, osType or VM / Bare Metal (4.2)
+    // TODO: show all, or search by id / brand / os / vm or bare metal (4.2)
     static void searchInstances() {
         System.out.println("searchInstances: not written yet");
     }
 
-    // TODO: by serverId or available resources (4.2)
+    // TODO: show all, or search by id / free cpu ram ssd, all 3 racks (4.2)
     static void searchServers() {
         System.out.println("searchServers: not written yet");
     }
@@ -235,7 +235,7 @@ public class CloudProvisioningApp {
         System.out.println("updateInstance: not written yet");
     }
 
-    // TODO: release() the server's resources and remove from activeList (4.4)
+    // TODO: find it, release() the server, remove from activeList (4.4)
     static void terminateInstance() {
         System.out.println("terminateInstance: not written yet");
     }
@@ -269,7 +269,7 @@ public class CloudProvisioningApp {
 
     }
 
-    // TODO: only if empty and not picked by a pending Bare Metal request (4.4)
+    // TODO: only remove if isEmpty() (4.4)
     static void removeServer() {
         System.out.println("removeServer: not written yet");
     }
