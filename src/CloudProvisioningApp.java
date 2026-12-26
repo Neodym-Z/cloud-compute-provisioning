@@ -117,8 +117,19 @@ public class CloudProvisioningApp {
             System.out.println("Unknown CPU brand.");
             return;
         }
-        System.out.print("OS (Ubuntu/Debian/Windows): ");
-        String osType = in.nextLine();
+        System.out.print("OS (1: Ubuntu/2: Debian/3: Windows): ");
+        String osChoice = in.nextLine();
+        String osType = "";
+        if (osChoice.equals("1")){
+            osType = "Ubuntu";
+        } else if (osChoice.equals("2")){
+            osType = "Debian";
+        } else if (osChoice.equals("3")){
+            osType = "Windows";
+        } else{
+            System.out.println("OS not supported..");
+            return;
+        }
         int cpuCores = 0;
         double ramGB = 0;
         int ssdGB = 0;
@@ -240,7 +251,6 @@ public class CloudProvisioningApp {
 
     }
 
-    // TODO: show all, or search by id / brand / os / vm or bare metal (4.2)
     static void searchInstances() {
         System.out.println("1. Show all instances");
         System.out.println("2. Search by instance ID");
@@ -336,7 +346,6 @@ public class CloudProvisioningApp {
         }
     }
 
-    // TODO: show all, or search by id / free cpu ram ssd, all 3 racks (4.2)
     static void searchServers() {
         System.out.println("1. Show all servers");
         System.out.println("2. Search by server ID");
@@ -548,7 +557,6 @@ public class CloudProvisioningApp {
 
     }
 
-    // TODO: resize a VM or change its OS, no resizing for Bare Metal (4.3)
     static void updateInstance() {
         System.out.print("Request ID: ");
         String requestId = in.nextLine();
@@ -571,7 +579,7 @@ public class CloudProvisioningApp {
             System.out.println("Updating a Bare Metal Instance is not allowed.");
             System.out.println("Please terminate the Instance and submit a new Request.");
         } else{
-            System.out.print("Change: (1 = OS, 2 = CPU/RAM/SSD");
+            System.out.print("Change (1 = OS, 2 = CPU/RAM/SSD): ");
             int choice = Integer.parseInt(in.nextLine());
             if (choice == 1){
                 System.out.print("Choose new OS (1: Ubuntu/2: Debian/3: Windows): ");
@@ -630,7 +638,6 @@ public class CloudProvisioningApp {
         }
     }
 
-    // TODO: find it, release() the server, remove from activeList (4.4)
     static void terminateInstance() {
         System.out.println("Enter request ID: ");
         String choice = "";
@@ -687,7 +694,7 @@ public class CloudProvisioningApp {
         }
     }
 
-    // TODO: add to the matching rack (4.1)
+    // add to the matching rack (4.1)
     static void addServer() {
         System.out.print("Server ID: ");
         String serverId = in.nextLine();
@@ -716,7 +723,6 @@ public class CloudProvisioningApp {
 
     }
 
-    // TODO: only remove if isEmpty() (4.4)
     static void removeServer() {
         System.out.println("Enter server ID to remove.");
         String choice = in.nextLine();
@@ -771,9 +777,165 @@ public class CloudProvisioningApp {
 
     }
 
-    // TODO: fees, above-average fees, hardware, allocation, quantities,
-    // availability (4.5)
     static void showReports() {
-        System.out.println("showReports: not written yet");
+        String line = "==================================================";
+        System.out.println("\n" + line);
+        showFees();
+        System.out.println(line);
+        showInstanceCounts();
+        System.out.println(line);
+        showRack("AMD", amdRack);
+        System.out.println(line);
+        showRack("Intel", intelRack);
+        System.out.println(line);
+        showRack("Ampere", ampereRack);
+        System.out.println(line);
+    }
+    static void showFees(){
+        double total = 0,  amdTotal = 0, intelTotal = 0, ampereTotal = 0, vmTotal = 0, bareMetalTotal = 0;
+        int count = 0;
+        ComputeInstance instance = activeList.getFirst();
+        ComputeInstance lowest = instance;
+        ComputeInstance highest = instance;
+        while (instance != null){
+            double cost = instance.calculateMonthlyCost();
+            total += cost;
+            count += 1; 
+            if (cost > highest.calculateMonthlyCost()){
+                highest = instance;
+            } else if (cost < lowest.calculateMonthlyCost()) {
+                lowest = instance;
+            }
+            if (instance.isBareMetal()){
+                bareMetalTotal += cost;
+            } else{
+                vmTotal += cost;
+            }
+            if (instance.getCpuBrand().equals("AMD")){
+                amdTotal += cost;
+            } else if(instance.getCpuBrand().equals("Intel")){
+                intelTotal += cost;
+            } else{
+                ampereTotal += cost;
+            }
+            instance = activeList.getNext();
+        }
+        if (count == 0){
+            System.out.println("No active instances.");
+            return;
+        }
+        double average = total/count;
+        System.out.println("MONTHLY FEES: ");
+        System.out.printf("Total: RM%.2f%n", total);
+        System.out.printf("Average: RM%.2f%n", average);
+        System.out.printf("Highest: RM%.2f (%s)%n", highest.calculateMonthlyCost(), highest.getRequestId());
+        System.out.printf("Lowest: RM%.2f (%s)%n", lowest.calculateMonthlyCost(), lowest.getRequestId());
+        System.out.println("\nABOVE AVERAGE: ");
+        instance = activeList.getFirst();
+        while (instance != null){
+            double cost = instance.calculateMonthlyCost();
+            if (cost > average){
+                System.out.printf("%s: RM%.2f%n", instance.getRequestId(), cost);
+            }
+            instance = activeList.getNext();
+        }
+        System.out.println("\nFEES BY TYPE AND BRAND: ");
+        System.out.printf("Bare Metal Total: RM%.2f%n", bareMetalTotal);
+        System.out.printf("VM Total: RM%.2f%n", vmTotal);
+        System.out.printf("AMD Total: RM%.2f%n", amdTotal);
+        System.out.printf("Intel Total: RM%.2f%n", intelTotal);
+        System.out.printf("Ampere Total: RM%.2f%n", ampereTotal);
+    }
+
+    static void showInstanceCounts(){
+        int count = 0, vmCount = 0, bareMetalCount = 0;
+        int ubuntuCount = 0, debianCount = 0, windowsCount = 0;
+        int totalCpu = 0, totalSsd = 0;
+        double totalRam = 0;
+        ComputeInstance instance = activeList.getFirst();
+        while (instance != null){
+            count += 1;
+            if (instance.isBareMetal()){
+                bareMetalCount += 1;
+            } else{
+                vmCount += 1;
+            }
+            if (instance.getOsType().equalsIgnoreCase("Ubuntu")){
+                ubuntuCount += 1;
+            } else if (instance.getOsType().equalsIgnoreCase("Debian")){
+                debianCount += 1;
+            } else if (instance.getOsType().equalsIgnoreCase("Windows")){
+                windowsCount += 1;
+            }
+            totalCpu += instance.getCpuCores();
+            totalRam += instance.getRamGB();
+            totalSsd += instance.getSsdGB();
+            instance = activeList.getNext();
+        }
+        System.out.println("ACTIVE INSTANCES: " + count);
+        if (count == 0){
+            return;
+        }
+        System.out.println("VM: " + vmCount);
+        System.out.println("Bare Metal: " + bareMetalCount);
+        System.out.println("Ubuntu: " + ubuntuCount);
+        System.out.println("Debian: " + debianCount);
+        System.out.println("Windows: " + windowsCount);
+        System.out.printf("Total CPU: %d, average: %.1f%n", totalCpu, (double) totalCpu / count);
+        System.out.printf("Total RAM: %.1f, average: %.1f%n", totalRam, totalRam / count);
+        System.out.printf("Total SSD: %d, average: %.1f%n", totalSsd, (double) totalSsd / count);
+    }
+
+    static void showRack(String name, LinkedList<PhysicalServer> rack){
+        int count = 0, freeCount = 0, partCount = 0, fullCount = 0;
+        int totalCpu = 0, freeCpu = 0, totalSsd = 0, freeSsd = 0;
+        double totalRam = 0, freeRam = 0;
+        double sumCpu = 0, highCpu = 0, lowCpu = 100;
+        double sumRam = 0, highRam = 0, lowRam = 100;
+        double sumSsd = 0, highSsd = 0, lowSsd = 100;
+        PhysicalServer server = rack.getFirst();
+        while (server != null){
+            count += 1;
+            totalCpu += server.getTotalCpu();
+            freeCpu += server.getAvailableCpu();
+            totalRam += server.getTotalRam();
+            freeRam += server.getAvailableRam();
+            totalSsd += server.getTotalSsd();
+            freeSsd += server.getAvailableSsd();
+
+            double cpu = server.calculateCpuAllocation();
+            sumCpu += cpu;
+            if (cpu > highCpu) { highCpu = cpu; }
+            if (cpu < lowCpu) { lowCpu = cpu; }
+            double ram = server.calculateRamAllocation();
+            sumRam += ram;
+            if (ram > highRam) { highRam = ram; }
+            if (ram < lowRam) { lowRam = ram; }
+            double ssd = server.calculateSsdAllocation();
+            sumSsd += ssd;
+            if (ssd > highSsd) { highSsd = ssd; }
+            if (ssd < lowSsd) { lowSsd = ssd; }
+
+            if (server.isEmpty()){
+                freeCount += 1;
+            } else if (server.getAvailableCpu() == 0){
+                fullCount += 1;
+            } else{
+                partCount += 1;
+            }
+            server = rack.getNext();
+        }
+        System.out.println(name + " RACK: ");
+        if (count == 0){
+            System.out.println("No servers.");
+            return;
+        }
+        System.out.println("CPU: total " + totalCpu + ", used " + (totalCpu - freeCpu) + ", free " + freeCpu);
+        System.out.println("RAM: total " + totalRam + ", used " + (totalRam - freeRam) + ", free " + freeRam);
+        System.out.println("SSD: total " + totalSsd + ", used " + (totalSsd - freeSsd) + ", free " + freeSsd);
+        System.out.printf("CPU used: average %.1f%%, highest %.1f%%, lowest %.1f%%%n", sumCpu / count, highCpu, lowCpu);
+        System.out.printf("RAM used: average %.1f%%, highest %.1f%%, lowest %.1f%%%n", sumRam / count, highRam, lowRam);
+        System.out.printf("SSD used: average %.1f%%, highest %.1f%%, lowest %.1f%%%n", sumSsd / count, highSsd, lowSsd);
+        System.out.println("Free (available for Bare Metal): " + freeCount + ", partly used: " + partCount + ", full: " + fullCount);
     }
 }
