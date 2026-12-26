@@ -232,7 +232,84 @@ public class CloudProvisioningApp {
 
     // TODO: resize a VM or change its OS, no resizing for Bare Metal (4.3)
     static void updateInstance() {
-        System.out.println("updateInstance: not written yet");
+        System.out.print("Request ID: ");
+        String requestId = in.nextLine();
+
+        ComputeInstance instanceFound = null;
+        ComputeInstance instance = activeList.getFirst();
+        while (instance != null){
+            if (instance.getRequestId().equalsIgnoreCase(requestId)){
+                instanceFound = instance;
+            }
+            instance = activeList.getNext();
+        }
+            if (instanceFound == null){
+                System.out.println("Instance not found...");
+                return;
+            }
+            System.out.println(instanceFound);
+        
+        if (instanceFound.isBareMetal()){
+            System.out.println("Updating a Bare Metal Instance is not allowed.");
+            System.out.println("Please terminate the Instance and submit a new Request.");
+        } else{
+            System.out.print("Change: (1 = OS, 2 = CPU/RAM/SSD");
+            int choice = Integer.parseInt(in.nextLine());
+            if (choice == 1){
+                System.out.print("Choose new OS (1: Ubuntu/2: Debian/3: Windows): ");
+                int osChoice = Integer.parseInt(in.nextLine());
+                if (osChoice == 1){
+                    instanceFound.setOsType("Ubuntu");
+                } else if(osChoice == 2){
+                    instanceFound.setOsType("Debian");
+                } else if(osChoice == 3){
+                    instanceFound.setOsType("Windows");
+                } else{
+                    System.out.println("OS not supported..");
+                    return;
+                }
+                System.out.println("OS updated to " + instanceFound.getOsType());
+            } else if (choice == 2){
+                System.out.print("CPU Cores:");
+                int newCpu = Integer.parseInt(in.nextLine());
+                System.out.print("Ram in GB: ");
+                double newRam = Double.parseDouble(in.nextLine());
+                System.out.print("SSD in GB: ");
+                int newSSD = Integer.parseInt(in.nextLine());
+                if (newCpu < 1 || newRam <= 0 || newSSD < 1){
+                    System.out.println("CPU, RAM and SSD must be more than 0.");
+                    return;
+                }
+                LinkedList<PhysicalServer> rack = amdRack;
+                if (instanceFound.getCpuBrand().equals("Intel")){
+                    rack = intelRack;
+                } else if (instanceFound.getCpuBrand().equals("Ampere")){
+                    rack = ampereRack;
+                }
+                PhysicalServer server = rack.getFirst();
+                PhysicalServer serverFound = null;
+                while (server != null){
+                    if (server.getServerId().equals(instanceFound.getAssignedServerId())){
+                        serverFound = server;
+                    }
+                    server = rack.getNext();
+                }
+                int cpuDiff = newCpu - instanceFound.getCpuCores();
+                double ramDiff = newRam - instanceFound.getRamGB();
+                int ssdDiff = newSSD - instanceFound.getSsdGB();
+                if (serverFound.canAllocate(cpuDiff, ramDiff, ssdDiff)){
+                    serverFound.allocate(cpuDiff, ramDiff, ssdDiff);
+                    instanceFound.setCpuCores(newCpu);
+                    instanceFound.setRamGB(newRam);
+                    instanceFound.setSsdGB(newSSD);
+                    System.out.println("Instance Updated.");
+                } else{
+                    System.out.print("Not enough resources on " + serverFound.getServerId());
+                }
+
+
+            }
+        }
     }
 
     // TODO: find it, release() the server, remove from activeList (4.4)
