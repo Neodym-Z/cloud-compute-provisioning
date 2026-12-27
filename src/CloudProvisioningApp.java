@@ -356,6 +356,7 @@ public class CloudProvisioningApp {
         String choice = "";
         int intchoice = -1;
         double doublechoice = 0.0;
+        boolean found = false;
         while (!choice.equals("0")) {
             PhysicalServer temp;
             if (!in.hasNextLine())
@@ -428,6 +429,7 @@ public class CloudProvisioningApp {
                     return;
 
                 case "3":
+                    found = false;
                     System.out.println("Enter available CPU amount: ");
                     intchoice = in.nextInt();
                     in.nextLine();
@@ -435,10 +437,10 @@ public class CloudProvisioningApp {
                     // AMD RACK
                     temp = amdRack.getFirst();
                     while (temp != null) {
-                        if (intchoice == temp.getAvailableCpu()) {
+                        if (intchoice <= temp.getAvailableCpu()) {
                             System.out.println("Search found!\n");
                             System.out.println(temp + "\n");
-                            return;
+                            found = true;
                         }
                         temp = amdRack.getNext();
                     }
@@ -446,10 +448,10 @@ public class CloudProvisioningApp {
                     // INTEL RACK
                     temp = intelRack.getFirst();
                     while (temp != null) {
-                        if (intchoice == temp.getAvailableCpu()) {
+                        if (intchoice <= temp.getAvailableCpu()) {
                             System.out.println("Search found!\n");
                             System.out.println(temp + "\n");
-                            return;
+                            found = true;
                         }
                         temp = intelRack.getNext();
                     }
@@ -457,17 +459,21 @@ public class CloudProvisioningApp {
                     // AMPERE RACK
                     temp = ampereRack.getFirst();
                     while (temp != null) {
-                        if (intchoice == temp.getAvailableCpu()) {
+                        if (intchoice <= temp.getAvailableCpu()) {
                             System.out.println("Search found!\n");
                             System.out.println(temp + "\n");
-                            return;
+                            found = true;
                         }
                         temp = ampereRack.getNext();
                     }
-                    System.out.println("Search not found.");
+                    if (!found) {
+                        System.out.println("Search not found.");
+                    }
+                    
                     return;
 
                 case "4":
+                    found = false;
                     System.out.println("Enter available RAM amount: ");
                     doublechoice = in.nextDouble();
                     in.nextLine();
@@ -475,10 +481,10 @@ public class CloudProvisioningApp {
                     // AMD RACK
                     temp = amdRack.getFirst();
                     while (temp != null) {
-                        if (doublechoice == temp.getAvailableRam()) {
+                        if (doublechoice <= temp.getAvailableRam()) {
                             System.out.println("Search found!\n");
                             System.out.println(temp + "\n");
-                            return;
+                            found = true;
                         }
                         temp = amdRack.getNext();
                     }
@@ -486,10 +492,10 @@ public class CloudProvisioningApp {
                     // INTEL RACK
                     temp = intelRack.getFirst();
                     while (temp != null) {
-                        if (doublechoice == temp.getAvailableRam()) {
+                        if (doublechoice <= temp.getAvailableRam()) {
                             System.out.println("Search found!\n");
                             System.out.println(temp + "\n");
-                            return;
+                            found = true;
                         }
                         temp = intelRack.getNext();
                     }
@@ -497,17 +503,20 @@ public class CloudProvisioningApp {
                     // AMPERE RACK
                     temp = ampereRack.getFirst();
                     while (temp != null) {
-                        if (doublechoice == temp.getAvailableRam()) {
+                        if (doublechoice <= temp.getAvailableRam()) {
                             System.out.println("Search found!\n");
                             System.out.println(temp + "\n");
-                            return;
+                            found = true;
                         }
                         temp = ampereRack.getNext();
                     }
-                    System.out.println("Search not found.");
+                    if (!found) {
+                        System.out.println("Search not found.");
+                    }
                     return;
 
                 case "5":
+                    found = false;
                     System.out.println("Enter available SSD amount: ");
                     intchoice = in.nextInt();
                     in.nextLine();
@@ -515,10 +524,10 @@ public class CloudProvisioningApp {
                     // AMD RACK
                     temp = amdRack.getFirst();
                     while (temp != null) {
-                        if (intchoice == temp.getAvailableSsd()) {
+                        if (intchoice <= temp.getAvailableSsd()) {
                             System.out.println("Search found!\n");
                             System.out.println(temp + "\n");
-                            return;
+                            found = true;
                         }
                         temp = amdRack.getNext();
                     }
@@ -526,10 +535,10 @@ public class CloudProvisioningApp {
                     // INTEL RACK
                     temp = intelRack.getFirst();
                     while (temp != null) {
-                        if (intchoice == temp.getAvailableSsd()) {
+                        if (intchoice <= temp.getAvailableSsd()) {
                             System.out.println("Search found!\n");
                             System.out.println(temp + "\n");
-                            return;
+                            found = true;
                         }
                         temp = intelRack.getNext();
                     }
@@ -537,14 +546,16 @@ public class CloudProvisioningApp {
                     // AMPERE RACK
                     temp = ampereRack.getFirst();
                     while (temp != null) {
-                        if (intchoice == temp.getAvailableSsd()) {
+                        if (intchoice <= temp.getAvailableSsd()) {
                             System.out.println("Search found!\n");
                             System.out.println(temp + "\n");
-                            return;
+                            found = true;
                         }
                         temp = ampereRack.getNext();
                     }
-                    System.out.println("Search not found.");
+                    if (!found) {
+                        System.out.println("Search not found.");
+                    }
                     return;
 
                 case "0":
@@ -765,9 +776,10 @@ public class CloudProvisioningApp {
                 }
                 temp = ampereRack.removeLast();
             }
+            ampereRack = tempList;
         }
 
-         ampereRack = tempList;
+         
             if (deleted) {
                 System.out.println("Removal successful.");
             } else {
