@@ -252,6 +252,10 @@ public class CloudProvisioningApp {
     }
 
     static void searchInstances() {
+        if (activeList.getFirst() == null) {
+            System.out.println("No active instances. Process a request first.");
+            return;
+        }
         System.out.println("1. Show all instances");
         System.out.println("2. Search by instance ID");
         System.out.println("3. Search by brand");
@@ -260,6 +264,7 @@ public class CloudProvisioningApp {
         System.out.println("6. Search by Bare Metal");
         System.out.println("0. Exit");
         String choice = "";
+        boolean found = false;
         while (!choice.equals("0")) {
             ComputeInstance temp;
             if (!in.hasNextLine())
@@ -284,8 +289,12 @@ public class CloudProvisioningApp {
                     while (temp != null) {
                         if (temp.getRequestId().equalsIgnoreCase(choice)) {
                             System.out.println(temp + "\n");
+                            found = true;
                         }
                         temp = activeList.getNext();
+                    }
+                    if (!found) {
+                        System.out.println("Search not found.");
                     }
                     return;
 
@@ -297,8 +306,12 @@ public class CloudProvisioningApp {
                     while (temp != null) {
                         if (temp.getCpuBrand().equalsIgnoreCase(choice)) {
                             System.out.println(temp + "\n");
+                            found = true;
                         }
                         temp = activeList.getNext();
+                    }
+                    if (!found) {
+                        System.out.println("Search not found.");
                     }
                     return;
 
@@ -310,8 +323,12 @@ public class CloudProvisioningApp {
                     while (temp != null) {
                         if (temp.getOsType().equalsIgnoreCase(choice)) {
                             System.out.println(temp + "\n");
+                            found = true;
                         }
                         temp = activeList.getNext();
+                    }
+                    if (!found) {
+                        System.out.println("Search not found.");
                     }
                     return;
 
@@ -321,8 +338,12 @@ public class CloudProvisioningApp {
                     while (temp != null) {
                         if (!temp.isBareMetal()) {
                             System.out.println(temp + "\n");
+                            found = true;
                         }
                         temp = activeList.getNext();
+                    }
+                    if (!found) {
+                        System.out.println("Search not found.");
                     }
                     return;
 
@@ -332,8 +353,12 @@ public class CloudProvisioningApp {
                     while (temp != null) {
                         if (temp.isBareMetal()) {
                             System.out.println(temp + "\n");
+                            found = true;
                         }
                         temp = activeList.getNext();
+                    }
+                    if (!found) {
+                        System.out.println("Search not found.");
                     }
                     return;
 
