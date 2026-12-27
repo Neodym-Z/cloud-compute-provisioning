@@ -433,7 +433,7 @@ public class CloudProvisioningApp {
                     System.out.println("Enter available CPU amount: ");
                     intchoice = in.nextInt();
                     in.nextLine();
-                    System.out.println("Searching by CPU amount " + choice + ":");
+                    System.out.println("Searching by CPU amount " + intchoice + ":");
                     // AMD RACK
                     temp = amdRack.getFirst();
                     while (temp != null) {
@@ -477,7 +477,7 @@ public class CloudProvisioningApp {
                     System.out.println("Enter available RAM amount: ");
                     doublechoice = in.nextDouble();
                     in.nextLine();
-                    System.out.println("Searching by RAM amount " + choice + ":");
+                    System.out.println("Searching by RAM amount " + doublechoice + ":");
                     // AMD RACK
                     temp = amdRack.getFirst();
                     while (temp != null) {
@@ -520,7 +520,7 @@ public class CloudProvisioningApp {
                     System.out.println("Enter available SSD amount: ");
                     intchoice = in.nextInt();
                     in.nextLine();
-                    System.out.println("Searching by SSD amount " + choice + ":");
+                    System.out.println("Searching by SSD amount " + intchoice + ":");
                     // AMD RACK
                     temp = amdRack.getFirst();
                     while (temp != null) {
