@@ -26,6 +26,7 @@ public class CloudProvisioningApp {
             System.out.println("7. Add server");
             System.out.println("8. Remove server");
             System.out.println("9. Reports");
+            System.out.println("10. View pending requests");
             System.out.println("0. Exit");
             System.out.print("Choice: ");
             if (!in.hasNextLine())
@@ -59,6 +60,9 @@ public class CloudProvisioningApp {
                     break;
                 case "9":
                     showReports();
+                    break;
+                case "10":
+                    viewQueue();
                     break;
                 case "0":
                     break;
@@ -249,6 +253,37 @@ public class CloudProvisioningApp {
             System.out.println(rq.getRequestId() + " is now running on " + best.getServerId());
         }
 
+    }
+
+    // take each request out, print it, put it in a new queue (keeps the order)
+    static void viewQueue() {
+        if (pendingQueue.isEmpty()) {
+            System.out.println("No pending requests.");
+            return;
+        }
+        System.out.println("PENDING REQUESTS (front to back):");
+        Queue<ComputeInstance> tempQueue = new Queue<>();
+        while (!pendingQueue.isEmpty()) {
+            ComputeInstance rq = pendingQueue.dequeue();
+            System.out.println(rq + "\n");
+            tempQueue.enqueue(rq);
+        }
+        pendingQueue = tempQueue;
+    }
+
+    // true if a pending Bare Metal request has picked this server
+    static boolean isServerPending(String serverId) {
+        boolean pending = false;
+        Queue<ComputeInstance> tempQueue = new Queue<>();
+        while (!pendingQueue.isEmpty()) {
+            ComputeInstance rq = pendingQueue.dequeue();
+            if (rq.isBareMetal() && rq.getAssignedServerId().equalsIgnoreCase(serverId)) {
+                pending = true;
+            }
+            tempQueue.enqueue(rq);
+        }
+        pendingQueue = tempQueue;
+        return pending;
     }
 
     static void searchInstances() {
@@ -762,6 +797,10 @@ public class CloudProvisioningApp {
     static void removeServer() {
         System.out.println("Enter server ID to remove.");
         String choice = in.nextLine();
+        if (isServerPending(choice)) {
+            System.out.println("Removal failed. A pending Bare Metal request has selected this server.");
+            return;
+        }
         String[] cpu = choice.split("-");
         PhysicalServer temp;
         LinkedList<PhysicalServer> tempList = new LinkedList<>();
