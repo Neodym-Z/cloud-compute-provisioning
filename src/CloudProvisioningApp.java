@@ -659,8 +659,8 @@ public class CloudProvisioningApp {
         boolean deleted = false;
         temp = activeList.removeLast();
         while (temp != null) {
-            System.out.println(temp + "\n");
             if (temp.getRequestId().equalsIgnoreCase(choice)) {
+                System.out.println(temp + "\n");
                 String assignedServer = temp.getAssignedServerId();
 
                 // AMD RACK
